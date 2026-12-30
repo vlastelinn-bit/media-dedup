@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media-Dedup v2.0 — Портативный поиск дубликатов видео и медиа</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+  <!-- ======================= STARTUP HUB SCREEN ======================= -->
+  <div id="hub-screen" class="hub-screen hidden">
+    <header class="topbar hub-topbar">
+      <div class="brand-block">
+        <div class="brand-title">Media-Dedup <span class="ver-pill">v2.1 Portable</span></div>
+        <div class="paths-line" data-i18n="hub_tagline">Локальная офлайн-дедупликация видео и фото · 0 байт записи миниатюр на SSD · по-томный карантин и системная Корзина</div>
+      </div>
+      <div id="hub-drives-strip" class="drives-strip"></div>
+      <div class="actions-block">
+        <div class="lang-switch" id="hub-lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        </div>
+        <button id="btn-hub-settings" class="btn btn-secondary" data-i18n="btn_settings">⚙ Настройки</button>
+      </div>
+    </header>
+
+    <div class="hub-body">
+      <div class="hub-grid">
+        <!-- ① MY PROJECTS -->
+        <section class="hub-panel hub-projects-panel">
+          <div class="hub-panel-head">
+            <h2 data-i18n="hub_sec1_title">① Мои проекты (.mddp)</h2>
+            <button id="btn-refresh-hub" class="btn btn-xs btn-ghost" data-i18n="btn_refresh">🔄 Обновить</button>
+          </div>
+          <p class="muted" data-i18n="hub_sec1_desc">Каждый проект хранит хэши кадров, черновые галочки, эталоны, карантин и историю шагов в одном переносимом файле .mddp.</p>
+          <div id="hub-projects-list" class="hub-projects-list"></div>
+        </section>
+
+        <div class="hub-right-col">
+          <!-- ② NEW MULTI-FOLDER PROJECT -->
+          <section class="hub-panel">
+            <h2 data-i18n="hub_sec2_title">② Новый проект (одна или несколько папок)</h2>
+            <p class="muted" data-i18n="hub_sec2_desc">Можно объединить папки с разных дисков — дубликаты найдутся между ними, а карантин сработает мгновенно на каждом диске.</p>
+
+            <label class="field-lbl" for="inp-new-project-name" data-i18n="lbl_proj_name">Название проекта:</label>
+            <input id="inp-new-project-name" class="text-inp" type="text" data-i18n-placeholder="ph_proj_name" placeholder="Например: Архив клипов 2026" autocomplete="off">
+
+            <div class="folder-picker-row">
+              <button id="btn-add-folder-dialog" class="btn btn-outline" data-i18n="btn_pick_folder">+ Выбрать папку (Проводник)</button>
+              <input id="inp-manual-folder" class="text-inp flex-1" type="text" data-i18n-placeholder="ph_manual_folder" placeholder="Или вставьте путь (например D:\Videos или /mnt/videos) и жмите «Создать и сканировать»" autocomplete="off">
+              <button id="btn-add-manual-folder" class="btn btn-sm btn-secondary" data-i18n="btn_add_more_folder">+ Ещё папку</button>
+            </div>
+
+            <div id="new-project-folders" class="folder-chips-box"></div>
+
+            <div class="hub-form-actions">
+              <button id="btn-create-project" class="btn btn-primary" data-i18n="btn_create_scan" disabled>🔍 Создать и сканировать</button>
+              <button id="btn-create-project-noscan" class="btn btn-ghost" data-i18n="btn_create_noscan" disabled>Создать без скана</button>
+            </div>
+          </section>
+
+          <!-- ③ SMART PC VIDEO DISCOVERY -->
+          <section class="hub-panel">
+            <div class="hub-panel-head">
+              <h2 data-i18n="hub_sec3_title">③ Умный авто-поиск видео по ПК</h2>
+              <div class="row-gap">
+                <button id="btn-start-discovery" class="btn btn-outline" data-i18n="btn_start_disc">🔎 Найти видео по ПК</button>
+                <button id="btn-stop-discovery" class="btn btn-sm btn-outline-warn hidden" data-i18n="btn_stop_disc">⏹ Стоп</button>
+              </div>
+            </div>
+            <p class="muted" data-i18n="hub_sec3_desc">Быстрая 4-ступенчатая воронка: обходит медиа-папки и диски, пропускает системные/игровые/SDK каталоги и отсекает короткие ролики по заголовку без декодирования кадров.</p>
+
+            <div id="discovery-progress-box" class="discovery-progress hidden">
+              <div id="discovery-progress-text" class="scan-text">Поиск видео...</div>
+              <div class="scan-bar-wrap"><div id="discovery-bar-fill" class="scan-bar-fill indeterminate"></div></div>
+            </div>
+
+            <div id="discovery-results-box" class="discovery-results hidden">
+              <div class="discovery-toolbar">
+                <input id="inp-discovery-project-name" class="text-inp flex-1" type="text" value="PC Videos" data-i18n-placeholder="ph_proj_name" placeholder="Имя проекта">
+                <button id="btn-disc-select-all" class="btn btn-xs btn-ghost" data-i18n="btn_select_all">Выбрать все</button>
+                <button id="btn-disc-select-none" class="btn btn-xs btn-ghost" data-i18n="btn_select_none">Снять все</button>
+              </div>
+              <div id="discovery-groups-list" class="discovery-groups-list"></div>
+              <div class="hub-form-actions">
+                <button id="btn-create-from-discovery" class="btn btn-primary" data-i18n="btn_create_from_disc">🚀 Создать проект по выбранным папкам</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= PROJECT WORKSPACE SCREEN ======================= -->
+  <div id="workspace-screen" class="workspace-screen hidden">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-row">
+          <button id="btn-back-hub" class="btn btn-sm btn-outline" data-i18n="btn_back_hub">← К проектам</button>
+          <div class="brand-title"><span id="hdr-project-name">Media-Dedup</span> <span id="hdr-ver-pill" class="ver-pill">v2.1</span></div>
+        </div>
+        <div class="paths-line">
+          <span>📁 <strong id="hdr-source">...</strong></span>
+          <span class="sep">·</span>
+          <span><span data-i18n="lbl_quarantine_hdr">📦 Карантин:</span> <code id="hdr-quarantine">...</code></span>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-chip">
+          <span class="kpi-label" data-i18n="kpi_index">Индекс</span>
+          <strong id="kpi-live">0</strong>
+        </div>
+        <div class="kpi-chip">
+          <span class="kpi-label" data-i18n="kpi_clusters">Кластеры</span>
+          <strong id="kpi-clusters">0</strong>
+        </div>
+        <div class="kpi-chip accent">
+          <span class="kpi-label" data-i18n="kpi_selected">Выбрано в карантин</span>
+          <strong id="kpi-selected">0 ф. (0 МБ)</strong>
+        </div>
+      </div>
+
+      <div class="actions-block">
+        <button id="btn-scan" class="btn btn-secondary" data-i18n="btn_rescan_inc">
+          🔄 Досканировать
+        </button>
+        <button id="btn-reset-cache" class="btn btn-ghost" data-i18n="btn_reset_cache">
+          ♻ С нуля
+        </button>
+        <button id="btn-arm" class="btn btn-lock locked">
+          🔒 Только просмотр
+        </button>
+        <button id="btn-execute-quarantine" class="btn btn-primary" disabled>
+          📦 В карантин (0)
+        </button>
+        <button id="btn-toggle-history" class="btn btn-secondary">
+          <span data-i18n="btn_history_drawer">🕘 История</span> (<span id="cnt-drawer-steps">0</span>)
+        </button>
+        <div class="lang-switch" id="ws-lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        </div>
+        <button id="btn-open-settings" class="btn btn-ghost" data-i18n="btn_settings">
+          ⚙ Настройки
+        </button>
+      </div>
+    </header>
+
+    <div id="scan-banner" class="scan-banner hidden">
+      <div class="scan-cockpit-main">
+        <div class="scan-cockpit-top">
+          <div class="scan-status-headline">
+            <span id="scan-pulse-dot" class="scan-pulse-dot"></span>
+            <strong id="scan-banner-text" data-i18n="scan_preparing">Подготовка к сканированию...</strong>
+          </div>
+          <div id="scan-eta-line" class="scan-eta-line" data-i18n="scan_calc_eta">⏱ Расчёт оставшегося времени...</div>
+        </div>
+        <div class="scan-bar-wrap"><div id="scan-bar-fill" class="scan-bar-fill"></div></div>
+        <div id="scan-submeta-line" class="scan-submeta-line" data-i18n="scan_sub_hint">Хэши сохраняются в проект .mddp на лету — прогресс не теряется.</div>
+      </div>
+      <div class="scan-cockpit-controls">
+        <button id="btn-pause-scan" class="btn btn-sm btn-secondary" data-i18n="btn_pause">
+          ⏸ Пауза
+        </button>
+        <button id="btn-quiet-scan" class="btn btn-sm btn-outline" data-i18n="btn_quiet_on">
+          🌙 Тихий режим
+        </button>
+        <button id="btn-stop-scan" class="btn btn-sm btn-outline-warn" data-i18n="btn_stop_keep">
+          ⏹ Завершить и показать найденное
+        </button>
+      </div>
+    </div>
+
+    <div id="scan-error-banner" class="scan-error-banner hidden">
+      <span id="scan-error-text">Ошибка сканирования</span>
+      <button id="btn-dismiss-scan-error" class="btn btn-xs btn-ghost" data-i18n="btn_hide">✕ Скрыть</button>
+    </div>
+
+    <nav class="tabs-bar">
+      <div class="tabs-left">
+        <button class="tab-btn active" data-tab="auto_safe">
+          <span data-i18n="tab_autosafe">🟢 Авто-безопасные</span> <span class="badge" id="cnt-auto-safe">0</span>
+        </button>
+        <button class="tab-btn" data-tab="needs_review">
+          <span data-i18n="tab_review">🟡 Требуют внимания</span> <span class="badge" id="cnt-needs-review">0</span>
+        </button>
+        <button class="tab-btn" data-tab="subclips">
+          <span data-i18n="tab_subclips">🟣 Фрагменты / Нарезки</span> <span class="badge" id="cnt-subclips">0</span>
+        </button>
+        <button class="tab-btn" data-tab="history">
+          <span data-i18n="tab_quarantine">📦 Карантин и Белый список</span> <span class="badge" id="cnt-history">0</span>
+        </button>
+      </div>
+      <div class="tabs-right" id="bulk-bar">
+        <button id="btn-select-autosafe" class="btn btn-sm btn-outline" data-i18n="btn_select_autosafe">
+          ☑ Выбрать все дубли в Auto-Safe
+        </button>
+        <button id="btn-clear-selection" class="btn btn-sm btn-ghost" data-i18n="btn_clear_sel">
+          ✕ Сбросить выбор
+        </button>
+      </div>
+    </nav>
+
+    <div class="workspace-body">
+      <!-- CLUSTER TRIAGE VIEW (auto_safe & needs_review) -->
+      <main id="view-clusters" class="workspace-split">
+        <aside class="cluster-rail">
+          <div class="rail-controls">
+            <input id="inp-search" type="search" data-i18n-placeholder="ph_search" placeholder="Поиск по имени или пути..." autocomplete="off">
+            <div class="rail-filters-row">
+              <select id="sel-filter">
+                <option value="all" data-i18n="flt_all">Все в очереди</option>
+                <option value="selected" data-i18n="flt_selected">С выбранными файлами</option>
+                <option value="warnings" data-i18n="flt_warnings">С предупреждениями</option>
+                <option value="multi" data-i18n="flt_multi">3+ копий в кластере</option>
+              </select>
+              <select id="sel-sort">
+                <option value="reclaim_desc" data-i18n="sort_reclaim">Экономия МБ ↓</option>
+                <option value="conf_desc" data-i18n="sort_conf_desc">Уверенность ↓</option>
+                <option value="conf_asc" data-i18n="sort_conf_asc">Спорные сначала ↑</option>
+                <option value="count_desc" data-i18n="sort_count">Число копий ↓</option>
+              </select>
+            </div>
+          </div>
+          <div id="cluster-list" class="cluster-list"></div>
+        </aside>
+
+        <section class="arena-pane">
+          <div id="arena-empty" class="empty-state" data-i18n="empty_no_clusters">
+            Нет кластеров по текущему фильтру.
+          </div>
+
+          <div id="arena-content" class="arena-content hidden">
+            <div class="member-strip-header">
+              <div class="cluster-headline">
+                <span id="ar-cluster-title" class="cluster-title">Кластер #1</span>
+                <span id="ar-bucket-pill" class="pill">Auto-Safe</span>
+                <span id="ar-conf-pill" class="pill pill-muted">conf: 1.000</span>
+              </div>
+              <div class="cluster-nav-btns">
+                <button id="btn-prev-cluster" class="btn btn-sm btn-ghost" data-i18n="btn_prev_cluster">↑ Пред. (K)</button>
+                <button id="btn-next-cluster" class="btn btn-sm btn-ghost" data-i18n="btn_next_cluster">↓ След. (J)</button>
+              </div>
+            </div>
+
+            <div id="member-pills" class="member-pills"></div>
+
+            <!-- 2-Up Side-by-Side Comparison Arena -->
+            <div id="cards-grid" class="cards-grid">
+              <!-- LEFT: CANONICAL SURVIVOR -->
+              <div class="media-card canonical-card">
+                <div class="card-header">
+                  <span class="role-badge keep" data-i18n="badge_canonical_keep">★ ЭТАЛОН (ОСТАЁТСЯ НА ДИСКЕ)</span>
+                  <span id="left-name" class="file-title" title=""></span>
+                </div>
+                <div class="stage-box" id="left-stage">
+                  <video id="vid-left" playsinline preload="metadata"></video>
+                  <img id="img-left" class="stage-img hidden" alt="Canonical preview">
+                  <div id="blink-badge" class="overlay-pill hidden" data-i18n="badge_blink">👁 НАЛОЖЕНИЕ КАНДИДАТА (D)</div>
+                </div>
+                <div id="left-badges" class="meta-badges"></div>
+                <div class="path-row">
+                  <code id="left-path" class="path-code"></code>
+                  <button id="btn-copy-left" class="btn-icon">📋</button>
+                </div>
+              </div>
+
+              <!-- RIGHT: SELECTED CANDIDATE -->
+              <div class="media-card candidate-card" id="right-card">
+                <div class="card-header">
+                  <span id="right-role-badge" class="role-badge candidate" data-i18n="badge_candidate">КАНДИДАТ</span>
+                  <span id="right-name" class="file-title" title=""></span>
+                </div>
+                <div class="stage-box" id="right-stage">
+                  <video id="vid-right" playsinline preload="metadata" muted></video>
+                  <img id="img-right" class="stage-img hidden" alt="Candidate preview">
+                  <div id="right-out-of-bounds" class="overlay-pill warn hidden" data-i18n="badge_oob">⏸ Вне зоны совпадения по сдвигу</div>
+                </div>
+                <div id="right-badges" class="meta-badges"></div>
+                <div class="path-row">
+                  <code id="right-path" class="path-code"></code>
+                  <button id="btn-copy-right" class="btn-icon">📋</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sync Transport & Offset Bar -->
+            <div id="sync-controls" class="sync-bar">
+              <div class="sync-group">
+                <button id="btn-play-pause" class="btn btn-sm btn-secondary" data-i18n="btn_play_pause">▶ Старт / Пауза (Space)</button>
+                <button id="btn-step-back" class="btn btn-sm btn-ghost">⏪ -2s</button>
+                <button id="btn-step-fwd" class="btn btn-sm btn-ghost">+2s ⏩</button>
+              </div>
+
+              <div class="sync-group">
+                <label class="chk-inline">
+                  <input type="checkbox" id="chk-sync-lock" checked>
+                  <span data-i18n="lbl_sync_offset">🔗 Синхр. сдвиг:</span> <strong id="lbl-offset">+0.00s</strong>
+                </label>
+                <button id="btn-off-minus" class="btn btn-xs btn-ghost">-0.25s</button>
+                <button id="btn-off-reset" class="btn btn-xs btn-ghost" data-i18n="btn_reset_offset">Сброс</button>
+                <button id="btn-off-plus" class="btn btn-xs btn-ghost">+0.25s</button>
+              </div>
+
+              <div class="sync-group">
+                <label class="audio-select-lbl"><span data-i18n="lbl_audio_src">Звук:</span>
+                  <select id="sel-audio-source">
+                    <option value="left" data-i18n="aud_left">Эталон (левый)</option>
+                    <option value="right" data-i18n="aud_right">Кандидат (правый)</option>
+                    <option value="mute" data-i18n="aud_mute">Без звука</option>
+                  </select>
+                </label>
+                <button id="btn-blink-diff" class="btn btn-sm btn-outline" data-i18n="btn_blink_hold">
+                  👁 Наложение (удерж. D)
+                </button>
+              </div>
+            </div>
+
+            <!-- 3 Synchronized Contact-Sheet Frames -->
+            <div class="strip-panel">
+              <div class="strip-title" data-i18n="strip_title">Синхронные стоп-кадры зоны перекрытия (клик — переход к таймкоду, 0 МБ записи на SSD):</div>
+              <div id="sync-thumbs-grid" class="sync-thumbs-grid"></div>
+            </div>
+
+            <!-- Triage Decision Action Bar -->
+            <div class="decision-bar">
+              <button id="btn-toggle-quarantine" class="btn btn-decision-quarantine" data-i18n="btn_mark_q">
+                ☑ Пометить кандидата в карантин (X)
+              </button>
+              <button id="btn-make-canonical" class="btn btn-secondary" data-i18n="btn_make_canon">
+                ★ Сделать кандидата Эталоном (S)
+              </button>
+              <button id="btn-ignore-member" class="btn btn-outline-warn" data-i18n="btn_not_dup">
+                🚫 Не дубликат / В белый список (I)
+              </button>
+            </div>
+
+            <div class="hotkeys-hint" data-i18n="hotkeys_hint">
+              Хоткеи: J/K след./пред. кластер · Space Play/Pause · ←/→ ±2с · X в карантин · S сделать эталоном · I не дубликат · D наложение · 1..9 выбор кандидата
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- SUBCLIPS / COMPILATIONS VIEW -->
+      <main id="view-subclips" class="single-pane hidden">
+        <div class="pane-header">
+          <h2 data-i18n="subclips_title">🟣 Найденные фрагменты внутри длинных видео (Subclips / Нарезки)</h2>
+          <p class="muted" data-i18n="subclips_desc">Короткие ролики, входящие внутрь длинных компиляций. Отделены от кластеров, чтобы компиляция не склеивала разные клипы.</p>
+        </div>
+        <div id="subclips-list" class="subclips-list"></div>
+      </main>
+
+      <!-- QUARANTINE & WHITELIST VIEW -->
+      <main id="view-history" class="single-pane hidden">
+        <div class="history-columns">
+          <section class="history-col">
+            <h2 data-i18n="hist_q_title">📦 Партии карантина (возврат, системная Корзина, очистка)</h2>
+            <p class="muted" data-i18n="hist_q_desc">Файлы перемещаются на своём же диске за доли секунды с проверкой BLAKE2b. Отсюда их можно вернуть, отправить в Корзину ОС или удалить.</p>
+            <div id="quarantine-batches-list" class="batches-list"></div>
+          </section>
+          <section class="history-col">
+            <h2 data-i18n="hist_w_title">🛡 Белый список («Не дубликат»)</h2>
+            <p class="muted" data-i18n="hist_w_desc">Отделённые вручную файлы и пары, исключённые из кластеризации при последующих сканах.</p>
+            <div id="whitelist-list" class="batches-list"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- COLLAPSIBLE RIGHT LIFO ACTION HISTORY DRAWER -->
+      <aside id="history-drawer" class="history-drawer hidden">
+        <div class="drawer-head">
+          <div>
+            <strong data-i18n="drawer_title">🕘 История действий</strong>
+            <div class="muted" style="font-size:11px" data-i18n="drawer_sub">Последовательный откат (LIFO)</div>
+          </div>
+          <button id="btn-close-history" class="btn-icon">✕</button>
+        </div>
+        <div class="drawer-toolbar">
+          <button id="btn-undo-last-step" class="btn btn-sm btn-outline" data-i18n="btn_undo_last" disabled>↩ Отменить последний шаг</button>
+        </div>
+        <div id="history-steps-list" class="history-steps-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- TWO-STEP QUARANTINE CONFIRMATION MODAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 data-i18n="modal_q_title">📦 Подтверждение переноса в карантин</h3>
+      <div id="modal-summary" class="modal-summary"></div>
+      <div id="modal-warnings-box" class="modal-warnings hidden">
+        <div class="warn-title" data-i18n="modal_q_warn_title">⚠️ Обнаружены копии с предупреждениями (звук / длительность / разрешение):</div>
+        <ul id="modal-warnings-list"></ul>
+        <label class="chk-override">
+          <input type="checkbox" id="chk-force-override">
+          <span data-i18n="modal_q_override">Я проверил эти файлы глазами и подтверждаю их перенос в карантин</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn btn-ghost" data-i18n="btn_cancel">Отмена</button>
+        <button id="btn-modal-confirm" class="btn btn-primary" data-i18n="btn_confirm_q">Подтвердить перенос в карантин</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 data-i18n="settings_title">⚙ Настройки программы</h3>
+      <div class="settings-grid">
+        <label class="field-lbl"><span data-i18n="lbl_set_lang">Язык интерфейса (Language):</span>
+          <select id="set-language" class="text-inp">
+            <option value="auto">Auto (Browser / OS)</option>
+            <option value="en">English (EN)</option>
+            <option value="ru">Русский (RU)</option>
+            <option value="zh">简体中文 (ZH)</option>
+          </select>
+        </label>
+
+        <label class="field-lbl"><span data-i18n="lbl_set_sens">Пресет чувствительности поиска дубликатов:</span>
+          <select id="set-sensitivity" class="text-inp">
+            <option value="strict" data-i18n="opt_sens_strict">Строгий (почти идентичные копии, pHash ≤ 6)</option>
+            <option value="balanced" data-i18n="opt_sens_bal">Сбалансированный (рекомендуется, pHash ≤ 12 + ONNX)</option>
+            <option value="deep" data-i18n="opt_sens_deep">Глубокий (сильное сжатие, кропы и сдвиги, pHash ≤ 15 + ONNX)</option>
+          </select>
+        </label>
+
+        <div class="two-cols">
+          <label class="field-lbl"><span data-i18n="lbl_set_mindur">Мин. длительность видео (сек):</span>
+            <input id="set-min-duration" class="text-inp" type="number" min="0" step="0.5" value="3.0">
+          </label>
+          <label class="field-lbl"><span data-i18n="lbl_set_minkb">Мин. размер файла при авто-поиске (КБ):</span>
+            <input id="set-min-size-kb" class="text-inp" type="number" min="0" step="16" value="128">
+          </label>
+        </div>
+
+        <label class="chk-inline" style="margin:4px 0">
+          <input type="checkbox" id="set-include-images">
+          <span data-i18n="lbl_set_images">Искать также дубликаты изображений (JPG / PNG / WEBP / HEIC)</span>
+        </label>
+
+        <div class="two-cols">
+          <label class="field-lbl"><span data-i18n="lbl_set_stage2">Нейросеть Stage 2 (ONNX DirectML / CPU):</span>
+            <select id="set-stage2" class="text-inp">
+              <option value="smart" data-i18n="opt_s2_smart">Умная проверка спорных пар (рекомендуется)</option>
+              <option value="all" data-i18n="opt_s2_all">Проверять все найденные пары</option>
+              <option value="off" data-i18n="opt_s2_off">Выкл (только быстрый pHash)</option>
+            </select>
+          </label>
+          <label class="field-lbl"><span data-i18n="lbl_set_workers">Потоки процессора (0 = Авто):</span>
+            <input id="set-workers" class="text-inp" type="number" min="0" max="16" step="1" value="0">
+          </label>
+        </div>
+
+        <label class="field-lbl"><span data-i18n="lbl_set_qmode">Размещение карантина:</span>
+          <select id="set-quarantine-mode" class="text-inp">
+            <option value="per_volume" data-i18n="opt_qm_vol">Автоматически на том же диске (мгновенно, 0 МБ износа SSD)</option>
+            <option value="custom" data-i18n="opt_qm_custom">Указать единую пользовательскую папку</option>
+          </select>
+        </label>
+
+        <div id="custom-quarantine-row" class="folder-picker-row hidden">
+          <input id="set-custom-quarantine-dir" class="text-inp flex-1" type="text" placeholder="Path">
+          <button id="btn-pick-quarantine-dir" class="btn btn-sm btn-outline">...</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-settings-cancel" class="btn btn-ghost" data-i18n="btn_cancel">Отмена</button>
+        <button id="btn-settings-save" class="btn btn-primary" data-i18n="btn_save_settings">💾 Сохранить настройки</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRIVE REBIND & PROJECT FOLDERS MODAL -->
+  <div id="rebind-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="rebind-modal-title" data-i18n="rebind_title">🔄 Перепривязка папки / буквы диска</h3>
+      <p class="muted" data-i18n="rebind_desc">Все посчитанные хэши кадров, эталоны и история проекта сохранятся без повторного декодирования видео.</p>
+      <div id="rebind-modal-body" class="settings-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-rebind-cancel" class="btn btn-ghost" data-i18n="btn_close">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOUBLE-CONFIRM PERMANENT PURGE MODAL -->
+  <div id="purge-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 data-i18n="purge_title">🔥 Безвозвратное удаление партии из карантина</h3>
+      <p id="purge-modal-summary"></p>
+      <div class="modal-warnings">
+        <div class="warn-title" data-i18n="purge_warn_title">⚠️ Внимание: эти файлы будут удалены мимо системной Корзины!</div>
+        <div class="muted" data-i18n="purge_warn_sub">Эталоны в исходных папках останутся нетронутыми. Если хотите подстраховаться — используйте кнопку «🗑 В системную Корзину».</div>
+        <label class="chk-override">
+          <input type="checkbox" id="chk-purge-confirm">
+          <span data-i18n="purge_chk">Понимаю, что копии из этой партии карантина будут удалены безвозвратно</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-purge-cancel" class="btn btn-ghost" data-i18n="btn_cancel">Отмена</button>
+        <button id="btn-purge-confirm" class="btn btn-decision-quarantine active" data-i18n="btn_purge_confirm" disabled>🔥 Удалить навсегда</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

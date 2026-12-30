@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-dedup"
+version = "2.1.0"
+description = "100% offline perceptual & neural video/image deduplicator with 2-Up synchronized triage, .mddp projects, per-volume quarantine, and EN/RU/ZH UI"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26.0",
+    "Pillow>=10.0.0",
+    "av>=12.0.0",
+    "opencv-python-headless>=4.9.0",
+    "faiss-cpu>=1.8.0",
+    "onnxruntime-directml>=1.18.0; sys_platform == 'win32'",
+    "onnxruntime>=1.18.0; sys_platform != 'win32'",
+]
+
+[project.optional-dependencies]
+heif = ["pillow-heif>=0.18.0"]
+dev = [
+    "pytest>=8.0.0",
+    "imageio-ffmpeg>=0.5.1",
+]
+
+[project.scripts]
+media-dedup = "media_dedup.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:faulthandler"
